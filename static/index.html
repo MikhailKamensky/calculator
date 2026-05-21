@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Калькулятор</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --panel: #16161a;
+      --border: #2a2a30;
+      --accent: #e8ff47;
+      --accent2: #ff4757;
+      --text: #f0f0f0;
+      --muted: #555560;
+      --btn-bg: #1e1e24;
+      --btn-hover: #2a2a34;
+      --btn-active: #333340;
+      --shadow: 0 4px 24px rgba(0,0,0,0.5);
+      --radius: 6px;
+    }
+
+    body {
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Share Tech Mono', monospace;
+      color: var(--text);
+      background-image:
+        radial-gradient(ellipse at 20% 50%, rgba(232,255,71,0.04) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(255,71,87,0.04) 0%, transparent 50%);
+    }
+
+    .calculator {
+      width: 340px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow), 0 0 0 1px rgba(232,255,71,0.06);
+      overflow: hidden;
+      animation: appear 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: scale(0.92) translateY(16px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .header {
+      padding: 16px 20px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px;
+      letter-spacing: 3px;
+      color: var(--accent);
+    }
+
+    .header-dots span {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-left: 5px;
+      background: var(--muted);
+    }
+    .header-dots span:nth-child(1) { background: #ff5f57; }
+    .header-dots span:nth-child(2) { background: #febc2e; }
+    .header-dots span:nth-child(3) { background: #28c840; }
+
+    .display {
+      padding: 20px 20px 14px;
+      background: #0a0a0c;
+      border-bottom: 1px solid var(--border);
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      gap: 6px;
+      position: relative;
+    }
+
+    .display::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.3;
+    }
+
+    .expression {
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 18px;
+      letter-spacing: 1px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+      direction: rtl;
+    }
+
+    .result {
+      font-size: 42px;
+      font-weight: 400;
+      color: var(--text);
+      letter-spacing: -1px;
+      line-height: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+      direction: rtl;
+      transition: color 0.15s;
+    }
+
+    .result.error { color: var(--accent2); font-size: 22px; }
+    .result.computed { color: var(--accent); }
+
+    .error-msg {
+      font-size: 11px;
+      color: var(--accent2);
+      min-height: 14px;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      padding: 0;
+    }
+
+    button {
+      background: var(--btn-bg);
+      color: var(--text);
+      border: none;
+      padding: 0;
+      height: 64px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 18px;
+      cursor: pointer;
+      transition: background 0.1s, color 0.1s, transform 0.08s;
+      position: relative;
+      overflow: hidden;
+      outline: none;
+      letter-spacing: 1px;
+    }
+
+    button:hover { background: var(--btn-hover); }
+    button:active {
+      background: var(--btn-active);
+      transform: scale(0.95);
+    }
+
+    button::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(255,255,255,0.08), transparent 70%);
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    button:active::after { opacity: 1; }
+
+    .btn-op {
+      color: var(--accent);
+      font-size: 22px;
+    }
+    .btn-op:hover { background: rgba(232,255,71,0.08); }
+
+    .btn-equal {
+      background: var(--accent);
+      color: #000;
+      font-size: 24px;
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 2px;
+    }
+    .btn-equal:hover { background: #d4eb3a; }
+    .btn-equal:active { background: #bfd42f; }
+
+    .btn-reset {
+      color: var(--accent2);
+      font-size: 13px;
+      letter-spacing: 2px;
+    }
+    .btn-reset:hover { background: rgba(255,71,87,0.1); }
+
+    .btn-zero { grid-column: span 2; font-size: 18px; }
+
+    .btn-dot { font-size: 24px; color: var(--muted); }
+
+    .status-bar {
+      padding: 8px 20px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      border-top: 1px solid var(--border);
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .status-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="calculator">
+  <div class="header">
+    <div class="header-title">CALC</div>
+    <div class="header-dots">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
+    <div class="error-msg" id="error-msg"></div>
+  </div>
+
+  <div class="buttons">
+    <!-- Row 1 -->
+    <button class="btn-reset" onclick="reset()">СБРОС</button>
+    <button class="btn-op" onclick="backspace()">⌫</button>
+    <button class="btn-op" onclick="appendOp('%')">%</button>
+    <button class="btn-op" onclick="appendOp('/')">÷</button>
+
+    <!-- Row 2 -->
+    <button onclick="appendNum('7')">7</button>
+    <button onclick="appendNum('8')">8</button>
+    <button onclick="appendNum('9')">9</button>
+    <button class="btn-op" onclick="appendOp('*')">×</button>
+
+    <!-- Row 3 -->
+    <button onclick="appendNum('4')">4</button>
+    <button onclick="appendNum('5')">5</button>
+    <button onclick="appendNum('6')">6</button>
+    <button class="btn-op" onclick="appendOp('-')">−</button>
+
+    <!-- Row 4 -->
+    <button onclick="appendNum('1')">1</button>
+    <button onclick="appendNum('2')">2</button>
+    <button onclick="appendNum('3')">3</button>
+    <button class="btn-op" onclick="appendOp('+')">+</button>
+
+    <!-- Row 5 -->
+    <button class="btn-zero" onclick="appendNum('0')">0</button>
+    <button class="btn-dot" onclick="appendDot()">.</button>
+    <button class="btn-equal" onclick="calculate()">=</button>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-indicator">
+      <div class="status-dot"></div>
+      <span>ONLINE</span>
+    </div>
+    <span id="mode">ВВОД</span>
+  </div>
+</div>
+
+<script>
+  let expression = '';
+  let justComputed = false;
+
+  const resultEl    = document.getElementById('result');
+  const expressionEl = document.getElementById('expression');
+  const errorEl     = document.getElementById('error-msg');
+  const modeEl      = document.getElementById('mode');
+
+  function updateDisplay(val, err = '', computed = false) {
+    resultEl.textContent = val;
+    resultEl.className = 'result' + (err ? ' error' : computed ? ' computed' : '');
+    expressionEl.textContent = expression;
+    errorEl.textContent = err;
+    modeEl.textContent = computed ? 'РЕЗУЛЬТАТ' : 'ВВОД';
+  }
+
+  function appendNum(n) {
+    if (justComputed) { expression = ''; justComputed = false; }
+    expression += n;
+    updateDisplay(expression);
+  }
+
+  function appendOp(op) {
+    justComputed = false;
+    const last = expression.slice(-1);
+    if (['+','-','*','/','%'].includes(last)) {
+      expression = expression.slice(0, -1);
+    }
+    if (expression === '' && op === '-') {
+      expression = '-';
+    } else if (expression !== '') {
+      expression += op;
+    }
+    updateDisplay(expression);
+  }
+
+  function appendDot() {
+    if (justComputed) { expression = '0'; justComputed = false; }
+    // Найти последнее число
+    const parts = expression.split(/[\+\-\*\/\%]/);
+    const last = parts[parts.length - 1];
+    if (!last.includes('.')) {
+      if (!last) expression += '0';
+      expression += '.';
+      updateDisplay(expression);
+    }
+  }
+
+  function backspace() {
+    justComputed = false;
+    expression = expression.slice(0, -1);
+    updateDisplay(expression || '0');
+  }
+
+  function reset() {
+    expression = '';
+    justComputed = false;
+    updateDisplay('0');
+  }
+
+  async function calculate() {
+    if (!expression) return;
+    const expr = expression;
+    expressionEl.textContent = expr + ' =';
+    try {
+      const res = await fetch('/calculate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expression: expr })
+      });
+      const data = await res.json();
+      if (data.error) {
+        updateDisplay(data.error, data.error);
+        expression = '';
+      } else {
+        expression = String(data.result);
+        justComputed = true;
+        resultEl.textContent = data.result;
+        resultEl.className = 'result computed';
+        errorEl.textContent = '';
+        modeEl.textContent = 'РЕЗУЛЬТАТ';
+      }
+    } catch {
+      updateDisplay('Нет соединения', 'Нет соединения');
+      expression = '';
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key >= '0' && e.key <= '9') appendNum(e.key);
+    else if (e.key === '+') appendOp('+');
+    else if (e.key === '-') appendOp('-');
+    else if (e.key === '*') appendOp('*');
+    else if (e.key === '/') { e.preventDefault(); appendOp('/'); }
+    else if (e.key === '%') appendOp('%');
+    else if (e.key === '.') appendDot();
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Backspace') backspace();
+    else if (e.key === 'Escape') reset();
+  });
+</script>
+</body>
+</html>
